@@ -5,6 +5,7 @@
  * to assign to a link. Used in EditLinkScreen and LinkEditModal.
  */
 
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -40,7 +41,7 @@ export const FolderSelector: React.FC<FolderSelectorProps> = ({
   selectedFolderId,
   onSelect,
 }) => {
-  const { styles } = useThemedStyles(createStyles);
+  const { theme, styles } = useThemedStyles(createStyles);
 
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -99,7 +100,9 @@ export const FolderSelector: React.FC<FolderSelectorProps> = ({
         onPress={() => handleSelect(item.id)}
         activeOpacity={0.7}
       >
-        <Text style={styles.optionIcon}>📁</Text>
+        <View style={styles.optionIcon}>
+          <Ionicons name="folder" size={18} color={theme.primary} />
+        </View>
         <Text
           style={[
             styles.optionText,
@@ -109,7 +112,7 @@ export const FolderSelector: React.FC<FolderSelectorProps> = ({
           {item.name}
         </Text>
         {isSelected && (
-          <Text style={styles.checkmarkIcon}>✓</Text>
+          <Ionicons name="checkmark" size={20} color={theme.primary} />
         )}
       </TouchableOpacity>
     );
@@ -128,7 +131,7 @@ export const FolderSelector: React.FC<FolderSelectorProps> = ({
       >
         <Text style={styles.optionText}>None</Text>
         {isSelected && (
-          <Text style={styles.checkmarkIcon}>✓</Text>
+          <Ionicons name="checkmark" size={20} color={theme.primary} />
         )}
       </TouchableOpacity>
     );
@@ -253,7 +256,12 @@ function createStyles(theme: Theme) {
       backgroundColor: theme.chipBg,
     },
     optionIcon: {
-      fontSize: 20,
+      width: 32,
+      height: 32,
+      borderRadius: radius.sm,
+      backgroundColor: theme.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
       marginRight: 12,
     },
     optionText: {
@@ -264,11 +272,6 @@ function createStyles(theme: Theme) {
     optionTextSelected: {
       fontWeight: "600",
       color: theme.primary,
-    },
-    checkmarkIcon: {
-      fontSize: 18,
-      color: theme.primary,
-      fontWeight: "bold",
     },
     emptyContainer: {
       padding: 32,

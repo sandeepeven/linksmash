@@ -23,6 +23,7 @@ import * as Haptics from "expo-haptics";
 import { LinkData } from "../types/link";
 import { fetchLinkMetadata } from "../services/metadata";
 import { updateLink } from "../services/storage";
+import { analytics } from "../services/analytics";
 import { Theme, radius, useThemedStyles } from "../utils/theme";
 
 /**
@@ -157,8 +158,10 @@ const LinkCardComponent: React.FC<LinkCardProps> = ({
   const handlePress = async () => {
     try {
       await Linking.openURL(linkData.url);
+      analytics.linkOpened();
     } catch (error) {
       console.error("Error opening URL:", error);
+      analytics.error("open_link_failed");
       Alert.alert("Error", "Failed to open URL");
     }
   };

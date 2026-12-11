@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   NavigationContainer,
+  useNavigationContainerRef,
   DarkTheme as NavDarkTheme,
   DefaultTheme as NavLightTheme,
 } from "@react-navigation/native";
@@ -41,6 +42,7 @@ import { FolderDetailScreen } from "./screens/FolderDetailScreen";
 import { LinkEditModal } from "./components/LinkEditModal";
 import { processLinkWithoutAPI } from "./services/linkProcessor";
 import { useTheme } from "./utils/theme";
+import { analytics } from "./services/analytics";
 
 /**
  * Navigation param types
@@ -133,6 +135,8 @@ function AppContent() {
   const { hasShareIntent, shareIntent, resetShareIntent, error: shareError } =
     useShareIntentContext();
 
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const currentRouteRef = useRef<string | undefined>(undefined);
   const [links, setLinks] = useState<LinkData[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [pendingLinkData, setPendingLinkData] = useState<LinkData | null>(null);
@@ -149,6 +153,7 @@ function AppContent() {
       setLinks(sortAndDedupeLinks(storedLinks));
     } catch (error) {
       console.error("Error loading stored links:", error);
+      analytics.error("load_links_failed");
       toast.show(
         error instanceof Error ? error.message : "Failed to load stored links"
       );
@@ -197,6 +202,11 @@ function AppContent() {
           setPendingLinkData(linkData);
         } else {
           await saveLink(linkData);
+          analytics.linkSaved({
+            reviewed: false,
+            autoTag: linkData.tag,
+            inFolder: false,
+          });
           // Show it immediately, then reconcile with storage
           setLinks((current) =>
             sortAndDedupeLinks([linkData, ...current])
@@ -209,8 +219,11 @@ function AppContent() {
         }
       } catch (error) {
         console.error("Error processing shared URL:", error);
+        const noUrl =
+          error instanceof Error && error.message.includes("No valid URL");
+        analytics.error(noUrl ? "share_no_url" : "share_save_failed");
         toast.show(
-          error instanceof Error && error.message.includes("No valid URL")
+          noUrl
             ? "No link found in the shared content"
             : "Couldn't save the shared link"
         );
@@ -237,15 +250,18 @@ function AppContent() {
     resetShareIntent();
 
     if (!content) {
+      analytics.error("share_empty");
       toast.show("No link found in the shared content");
       return;
     }
+    analytics.linkShareReceived(images.length > 0);
     handleSharedUrl(content, images, subject);
   }, [hasShareIntent, shareIntent, resetShareIntent, handleSharedUrl, toast]);
 
   useEffect(() => {
     if (shareError) {
       console.error("Error receiving shared content:", shareError);
+      analytics.error("share_intent_failed");
       toast.show("Couldn't read the shared content");
     }
   }, [shareError, toast]);
@@ -283,7 +299,19 @@ function AppContent() {
   return (
     <>
       <StatusBar style={theme.isDark ? "light" : "dark"} />
-      <NavigationContainer theme={navTheme}>
+      <NavigationContainer
+        ref={navigationRef}
+        theme={navTheme}
+        onReady={() => {
+          currentRouteRef.current = navigationRef.getCurrentRoute()?.name;
+          if (currentRouteRef.current) analytics.screenView(currentRouteRef.current);
+        }}
+        onStateChange={() => {
+          const name = navigationRef.getCurrentRoute()?.name;
+          if (name && name !== currentRouteRef.current) analytics.screenView(name);
+          currentRouteRef.current = name;
+        }}
+      >
         <Stack.Navigator
           screenOptions={{
             headerStyle: {

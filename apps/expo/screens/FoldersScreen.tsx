@@ -5,6 +5,7 @@
  * Long-press any folder to enter reorder mode; drag via handle to reorder; tick to save.
  */
 
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState, useCallback, useRef } from "react";
 import {
   View,
@@ -32,6 +33,7 @@ import {
   deleteFolder,
   reorderFolders,
 } from "../services/folderStorage";
+import { analytics } from "../services/analytics";
 import { Folder } from "../types/folder";
 import { Theme, radius, useThemedStyles } from "../utils/theme";
 
@@ -113,9 +115,11 @@ export const FoldersScreen: React.FC = () => {
     try {
       const folderIds = folders.map((f) => f.id);
       await reorderFolders(folderIds);
+      analytics.foldersReordered(folderIds.length);
       setIsReorderMode(false);
     } catch (error) {
       console.error("Error saving folder order:", error);
+      analytics.error("reorder_folders_failed");
       Alert.alert(
         "Error",
         error instanceof Error
@@ -148,11 +152,13 @@ export const FoldersScreen: React.FC = () => {
         name: newFolderName.trim(),
         isPublic: false,
       });
+      analytics.folderCreated();
       setNewFolderName("");
       setShowCreateInput(false);
       await loadFolders();
     } catch (error) {
       console.error("Error creating folder:", error);
+      analytics.error("create_folder_failed");
       Alert.alert(
         "Error",
         error instanceof Error
@@ -194,10 +200,12 @@ export const FoldersScreen: React.FC = () => {
         name: trimmed,
         isPublic: folderToEdit.isPublic,
       });
+      analytics.folderRenamed();
       await loadFolders();
       handleCloseEditFolder();
     } catch (error) {
       console.error("Error renaming folder:", error);
+      analytics.error("rename_folder_failed");
       Alert.alert(
         "Error",
         error instanceof Error
@@ -222,9 +230,11 @@ export const FoldersScreen: React.FC = () => {
           onPress: async () => {
             try {
               await deleteFolder(folder.id);
+              analytics.folderDeleted();
               await loadFolders();
             } catch (error) {
               console.error("Error deleting folder:", error);
+              analytics.error("delete_folder_failed");
               Alert.alert(
                 "Error",
                 error instanceof Error
@@ -244,7 +254,7 @@ export const FoldersScreen: React.FC = () => {
   const renderFolderContent = (item: Folder) => (
     <>
       <View style={styles.folderIconContainer}>
-        <Text style={styles.folderIcon}>📁</Text>
+        <Ionicons name="folder" size={22} color={theme.primary} />
       </View>
       <View style={styles.folderContent}>
         <Text style={styles.folderName}>{item.name}</Text>
@@ -262,7 +272,7 @@ export const FoldersScreen: React.FC = () => {
       </View>
       <View style={styles.folderCheckmark}>
         {item.isPublic && (
-          <Text style={styles.checkmarkIcon}>✓</Text>
+          <Ionicons name="checkmark-circle" size={20} color={theme.primary} />
         )}
       </View>
     </>
@@ -348,7 +358,9 @@ export const FoldersScreen: React.FC = () => {
    */
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Text style={styles.emptyIcon}>📁</Text>
+      <View style={styles.emptyIcon}>
+        <Ionicons name="folder-open-outline" size={40} color={theme.primary} />
+      </View>
       <Text style={styles.emptyText}>No folders yet</Text>
       <Text style={styles.emptySubtext}>
         Create a folder to organize your links
@@ -379,7 +391,7 @@ export const FoldersScreen: React.FC = () => {
                   style={styles.reorderDoneButton}
                   onPress={handleReorderDone}
                 >
-                  <Text style={styles.reorderDoneIcon}>✓</Text>
+                  <Ionicons name="checkmark" size={24} color="#ffffff" />
                 </TouchableOpacity>
               </View>
             ) : (
@@ -583,11 +595,6 @@ function createStyles(theme: Theme) {
       justifyContent: "center",
       alignItems: "center",
     },
-    reorderDoneIcon: {
-      fontSize: 24,
-      color: "#ffffff",
-      fontWeight: "bold",
-    },
     createInputContainer: {
       margin: 16,
       marginBottom: 8,
@@ -659,7 +666,12 @@ function createStyles(theme: Theme) {
       paddingHorizontal: 32,
     },
     emptyIcon: {
-      fontSize: 64,
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: theme.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
       marginBottom: 16,
     },
     emptyText: {
@@ -709,10 +721,13 @@ function createStyles(theme: Theme) {
       fontWeight: "bold",
     },
     folderIconContainer: {
-      marginRight: 16,
-    },
-    folderIcon: {
-      fontSize: 28,
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      backgroundColor: theme.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: 14,
     },
     folderContent: {
       flex: 1,
@@ -746,11 +761,6 @@ function createStyles(theme: Theme) {
     folderCheckmark: {
       width: 24,
       alignItems: "center",
-    },
-    checkmarkIcon: {
-      fontSize: 18,
-      color: theme.primary,
-      fontWeight: "bold",
     },
     swipeDeleteContainer: {
       backgroundColor: theme.errorBg,

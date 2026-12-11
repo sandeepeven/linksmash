@@ -21,6 +21,7 @@ import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { updateLink } from "../services/storage";
+import { analytics } from "../services/analytics";
 import { LinkData } from "../types/link";
 import { SafeAreaWrapper } from "../components/SafeAreaWrapper";
 import { FolderSelector } from "../components/FolderSelector";
@@ -70,9 +71,10 @@ export const EditLinkScreen: React.FC = () => {
    */
   const handleShare = async () => {
     try {
-      await Share.share({
+      const result = await Share.share({
         message: linkData.url,
       });
+      if (result.action === Share.sharedAction) analytics.linkShared("edit");
     } catch (error) {
       console.error("Error sharing link:", error);
       Alert.alert(
@@ -102,11 +104,13 @@ export const EditLinkScreen: React.FC = () => {
 
       // Update the link in storage (using URL to find the link)
       await updateLink(linkData.url, updatedLinkData);
+      analytics.linkEdited(folderId != null);
 
       // Navigate back
       navigation.goBack();
     } catch (error) {
       console.error("Error saving link:", error);
+      analytics.error("edit_save_failed");
       Alert.alert(
         "Error",
         error instanceof Error ? error.message : "Failed to save link changes"

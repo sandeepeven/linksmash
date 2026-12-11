@@ -25,6 +25,7 @@ import { LINK_ROW_HEIGHT } from "../components/LinkCard";
 import { SwipeableLinkRow } from "../components/SwipeableLinkRow";
 import { useToast } from "../components/Toast";
 import { getLinks, deleteLink, saveLink } from "../services/storage";
+import { analytics } from "../services/analytics";
 import { getFolder, getFolders } from "../services/folderStorage";
 import { LinkData } from "../types/link";
 import { Folder } from "../types/folder";
@@ -216,11 +217,13 @@ export const FolderDetailScreen: React.FC = () => {
       setLinks((current) => current.filter((l) => l.url !== link.url));
       try {
         await deleteLink(link.url);
+        analytics.linkDeleted("folder");
         toast.show("Link deleted", {
           actionLabel: "Undo",
           onAction: async () => {
             try {
               await saveLink(link);
+              analytics.linkDeleteUndone("folder");
             } finally {
               loadData();
             }
@@ -228,6 +231,7 @@ export const FolderDetailScreen: React.FC = () => {
         });
       } catch (e) {
         console.error("Failed to delete link:", e);
+        analytics.error("delete_link_failed");
         toast.show("Failed to delete link");
         loadData();
       }
@@ -238,7 +242,8 @@ export const FolderDetailScreen: React.FC = () => {
   const handleShareLink = useCallback(
     async (link: LinkData) => {
       try {
-        await Share.share({ message: link.url });
+        const result = await Share.share({ message: link.url });
+        if (result.action === Share.sharedAction) analytics.linkShared("folder");
       } catch (e) {
         console.error("Failed to share link:", e);
         toast.show("Failed to share link");
