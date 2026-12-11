@@ -8,7 +8,7 @@
 // Load environment variables from .env file if it exists
 // Expo SDK 49+ automatically loads .env files, but we use dotenv for explicit loading
 // This ensures variables are available when the config is evaluated
-// We load from the current directory (apps/expo) to ensure correct path resolution
+// We load from the project root to ensure correct path resolution
 // 
 // For EAS builds: Environment variables are set in eas.json and available via process.env
 // For local development: Load from .env file

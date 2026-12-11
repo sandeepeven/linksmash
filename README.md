@@ -3,7 +3,7 @@
 Save links from any app. Share a link to Linkwell and it stores the link on the device, adds a title, image and tag for you, and lets you sort links into folders.
 
 - **Offline-first.** Everything is stored on the device with AsyncStorage. There is no backend.
-- **Analytics.** Usage events go to GA4 through Firebase (`services/analytics.ts`, config in `apps/expo/google-services.json`). Never send URLs, titles, search text, folder names or custom tags.
+- **Analytics.** Usage events go to GA4 through Firebase (`services/analytics.ts`, config in `google-services.json`). Never send URLs, titles, search text, folder names or custom tags.
 - **Android-first.** Sharing into the app works on Android. On iOS the share extension is turned off for now (see `app.config.js`).
 - **Stack:** Expo SDK 54, React Native 0.81 (New Architecture), TypeScript, React Navigation 7.
 
@@ -11,10 +11,7 @@ Save links from any app. Share a link to Linkwell and it stores the link on the 
 
 ## Quick start
 
-All app work happens in `apps/expo`.
-
 ```bash
-cd apps/expo
 npm install
 npm run android      # builds the native app, installs it, and starts Metro
 ```
@@ -30,7 +27,7 @@ After the first build, if you only changed JS or TS, `npm start` is enough. Run 
 
 ### Environment (optional)
 
-`apps/expo/.env`:
+`.env`:
 
 ```env
 # Fallback metadata provider, used only when parsing the page's HTML finds nothing.
@@ -42,8 +39,6 @@ The app works without this key; the fallback is simply skipped. Restart Metro af
 ---
 
 ## Commands
-
-Run these from `apps/expo`:
 
 | Command                  | What it does                                                |
 | ------------------------ | ----------------------------------------------------------- |
@@ -62,7 +57,7 @@ Run these from `apps/expo`:
 ## How the code is organised
 
 ```
-apps/expo/
+.
 ├── App.tsx              # Entry point: providers, navigation, share-intent handling, Home screen
 ├── screens/             # One file per screen (Folders, FolderDetail, EditLink, Settings)
 ├── components/          # Reusable UI (LinkCard, SwipeableLinkRow, LinkEditModal, Toast, ...)
@@ -116,7 +111,7 @@ components/LinkCard      if metadata is missing, fetches it lazily:
 
 ## Releasing
 
-1. Bump `version` in `apps/expo/app.config.js`. EAS sets the Android `versionCode` automatically (`autoIncrement` in `eas.json`).
+1. Bump `version` in `app.config.js`. EAS sets the Android `versionCode` automatically (`autoIncrement` in `eas.json`).
 2. Run `npm run build:prod`.
 
 ---
