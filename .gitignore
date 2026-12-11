@@ -3,15 +3,12 @@
 # dependencies
 node_modules/
 
-# Nx
-.nx/
-
 # Expo
 .expo/
 dist/
 web-build/
 expo-env.d.ts
-/apps/expo/.env
+/.env
 
 # Native
 .kotlin/
@@ -48,3 +45,9 @@ yarn-error.*
 # builds
 *.aab
 *.apk
+
+# fastlane
+/fastlane/report.xml
+/fastlane/test_output/
+/fastlane/*.json
+/linkwell-*.json
