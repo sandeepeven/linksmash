@@ -4,8 +4,8 @@ default_platform(:android)
 skip_docs # fastlane/README.md is hand-written
 
 ANDROID_DIR = File.expand_path("../android", __dir__)
-# Local runs use the git-ignored key at the repo root; CI passes its own path.
-PLAY_KEY = ENV.fetch("PLAY_STORE_JSON_KEY_PATH", File.expand_path("../linkwell-cc482-8c1060b89ded.json", __dir__))
+# Local runs use the key kept outside the repo; CI passes its own path.
+PLAY_KEY = ENV.fetch("PLAY_STORE_JSON_KEY_PATH", File.expand_path("~/Documents/keys/linkwell-keys/play-service-account.json"))
 
 platform :android do
   desc "Build a release APK (debug-signed) to catch JS bundling and native build breaks"

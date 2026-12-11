@@ -35,11 +35,11 @@ Until the app's first release is published in Play Console, add a repository **v
 bundle install
 bundle exec fastlane android verify
 
-UPLOAD_KEYSTORE_PATH=~/keys/upload.jks UPLOAD_KEYSTORE_PASSWORD=... \
+UPLOAD_KEYSTORE_PATH=~/Documents/keys/linkwell-keys/upload.jks UPLOAD_KEYSTORE_PASSWORD=... \
 UPLOAD_KEY_ALIAS=... UPLOAD_KEY_PASSWORD=... \
 bundle exec fastlane android internal
 ```
 
-Locally the Play service account key is read from `linkwell-*.json` at the repo root (git-ignored). Set `PLAY_STORE_JSON_KEY_PATH` to use a different file.
+Locally the Play service account key is read from `~/Documents/keys/linkwell-keys/play-service-account.json`, outside the repo. Set `PLAY_STORE_JSON_KEY_PATH` to use a different file.
 
 Keystores and service-account keys never go in the repo (`*.jks` and `fastlane/*.json` are ignored).
