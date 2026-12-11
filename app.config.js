@@ -57,7 +57,7 @@ module.exports = {
     android: {
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#ffffff",
+        backgroundColor: "#101729",
       },
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
