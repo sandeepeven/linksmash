@@ -1,0 +1,93 @@
+# Android build and release lanes. CI calls these from .github/workflows/android.yml;
+# they run the same way on a laptop (see fastlane/README.md).
+default_platform(:android)
+skip_docs # fastlane/README.md is hand-written
+
+ANDROID_DIR = File.expand_path("../android", __dir__)
+# Local runs use the git-ignored key at the repo root; CI passes its own path.
+PLAY_KEY = ENV.fetch("PLAY_STORE_JSON_KEY_PATH", File.expand_path("../linkwell-cc482-8c1060b89ded.json", __dir__))
+
+platform :android do
+  desc "Build a release APK (debug-signed) to catch JS bundling and native build breaks"
+  lane :verify do
+    gradle(project_dir: ANDROID_DIR, task: "assemble", build_type: "Release")
+  end
+
+  desc "Build a signed AAB and upload it to the Play Console internal track"
+  lane :internal do
+    signing = {
+      "store_file" => "UPLOAD_KEYSTORE_PATH",
+      "store_password" => "UPLOAD_KEYSTORE_PASSWORD",
+      "key_alias" => "UPLOAD_KEY_ALIAS",
+      "key_password" => "UPLOAD_KEY_PASSWORD",
+    }
+    signing.values.each do |key|
+      UI.user_error!("Missing environment variable #{key}") if ENV[key].to_s.empty?
+    end
+    UI.user_error!("Play service account key not found at #{PLAY_KEY}") unless File.exist?(PLAY_KEY)
+
+    version_name = sh("node", "-p", "require('../app.config.js').expo.version", log: false).strip
+    tag = ENV["GITHUB_REF_TYPE"] == "tag" ? ENV["GITHUB_REF_NAME"] : nil
+    if tag && tag != "v#{version_name}"
+      UI.user_error!("Tag #{tag} does not match app version #{version_name} in app.config.js")
+    end
+
+    # Play rejects a versionCode it has seen on any track, so always go one past the highest.
+    tracks = %w[internal alpha beta production]
+    failures = []
+    codes = tracks.flat_map do |track|
+      google_play_track_version_codes(track: track, json_key: PLAY_KEY)
+    rescue StandardError => e
+      failures << track
+      UI.important("Could not read #{track} track: #{e.message}")
+      []
+    end
+    # A track with no releases can fail to read; all of them failing means bad credentials.
+    UI.user_error!("Could not read any Play track; check the service account key") if failures.size == tracks.size
+    version_code = (codes.max || 0) + 1
+    UI.message("Building #{version_name} (#{version_code})")
+
+    # AGP ignores android.injected.version.* for bundles, so stamp build.gradle for this
+    # build only and put it back afterwards (keeps android/ as `expo prebuild` writes it).
+    gradle_file = File.join(ANDROID_DIR, "app/build.gradle")
+    original = File.read(gradle_file)
+    stamped = original
+      .sub(/versionCode \d+/) { "versionCode #{version_code}" }
+      .sub(/versionName "[^"]*"/) { "versionName \"#{version_name}\"" }
+    unless original.match?(/versionCode \d+/) && original.match?(/versionName "[^"]*"/)
+      UI.user_error!("versionCode/versionName not found in #{gradle_file}")
+    end
+    begin
+      File.write(gradle_file, stamped)
+      # android.injected.signing.* is the standard Android Gradle Plugin signing override,
+      # so no keystore config lives in android/.
+      gradle(
+        project_dir: ANDROID_DIR,
+        task: "bundle",
+        build_type: "Release",
+        print_command: false, # keeps passwords out of the log
+        properties: {
+          "android.injected.signing.store.file" => File.expand_path(ENV["UPLOAD_KEYSTORE_PATH"]),
+          "android.injected.signing.store.password" => ENV["UPLOAD_KEYSTORE_PASSWORD"],
+          "android.injected.signing.key.alias" => ENV["UPLOAD_KEY_ALIAS"],
+          "android.injected.signing.key.password" => ENV["UPLOAD_KEY_PASSWORD"],
+        }
+      )
+    ensure
+      File.write(gradle_file, original)
+    end
+
+    upload_to_play_store(
+      track: "internal",
+      json_key: PLAY_KEY,
+      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      # "draft" until the app's first release is published in Play Console
+      release_status: ENV.fetch("PLAY_RELEASE_STATUS", "completed"),
+      skip_upload_apk: true, # gradle leaves APK paths in lane_context; upload only the AAB
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

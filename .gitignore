@@ -45,3 +45,9 @@ yarn-error.*
 # builds
 *.aab
 *.apk
+
+# fastlane
+/fastlane/report.xml
+/fastlane/test_output/
+/fastlane/*.json
+/linkwell-*.json

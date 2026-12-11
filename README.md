@@ -111,8 +111,8 @@ components/LinkCard      if metadata is missing, fetches it lazily:
 
 ## Releasing
 
-1. Bump `version` in `app.config.js`. EAS sets the Android `versionCode` automatically (`autoIncrement` in `eas.json`).
-2. Run `bun run build:prod`.
+1. Bump `version` in `app.config.js` and merge to `main`.
+2. Tag and push: `git tag v1.2.0 && git push origin v1.2.0`. GitHub Actions builds a signed AAB and uploads it to the Play internal track. See `fastlane/README.md` for setup and details.
 
 ---
 
