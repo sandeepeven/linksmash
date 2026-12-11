@@ -1,8 +1,9 @@
-# LinkSmash
+# Linkwell
 
-Save links from any app. Share a link to LinkSmash and it stores the link on the device, adds a title, image and tag for you, and lets you sort links into folders.
+Save links from any app. Share a link to Linkwell and it stores the link on the device, adds a title, image and tag for you, and lets you sort links into folders.
 
 - **Offline-first.** Everything is stored on the device with AsyncStorage. There is no backend.
+- **Analytics.** Usage events go to GA4 through Firebase (`services/analytics.ts`, config in `apps/expo/google-services.json`). Never send URLs, titles, search text, folder names or custom tags.
 - **Android-first.** Sharing into the app works on Android. On iOS the share extension is turned off for now (see `app.config.js`).
 - **Stack:** Expo SDK 54, React Native 0.81 (New Architecture), TypeScript, React Navigation 7.
 

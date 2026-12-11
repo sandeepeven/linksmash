@@ -31,6 +31,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinkData } from "../types/link";
 import { Folder } from "../types/folder";
 import { saveLink, deleteLink } from "../services/storage";
+import { analytics } from "../services/analytics";
 import { getFolders } from "../services/folderStorage";
 import { LINK_ROW_HEIGHT } from "../components/LinkCard";
 import { SwipeableLinkRow } from "../components/SwipeableLinkRow";
@@ -211,7 +212,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const handleTagPress = useCallback((tag: string | null) => {
     Haptics.selectionAsync().catch(() => {});
-    setSelectedTag((current) => (current === tag ? null : tag));
+    setSelectedTag((current) => {
+      if (tag && current !== tag) analytics.tagFilterApplied();
+      return current === tag ? null : tag;
+    });
   }, []);
 
   /**
@@ -222,11 +226,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setLinks((current) => current.filter((l) => l.url !== link.url));
       try {
         await deleteLink(link.url);
+        analytics.linkDeleted("home");
         toast.show("Link deleted", {
           actionLabel: "Undo",
           onAction: async () => {
             try {
               await saveLink(link);
+              analytics.linkDeleteUndone("home");
             } finally {
               loadStoredLinks();
             }
@@ -234,6 +240,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         });
       } catch (e) {
         console.error("Failed to delete link:", e);
+        analytics.error("delete_link_failed");
         toast.show("Failed to delete link");
         loadStoredLinks();
       }
@@ -244,7 +251,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const handleShareLink = useCallback(
     async (link: LinkData) => {
       try {
-        await Share.share({ message: link.url });
+        const result = await Share.share({ message: link.url });
+        if (result.action === Share.sharedAction) analytics.linkShared("home");
       } catch (e) {
         console.error("Failed to share link:", e);
         toast.show("Failed to share link");
@@ -310,7 +318,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <Text style={styles.emptySubtext}>
         {isFiltering
           ? "Try a different search or tag"
-          : "Share a link from any app and pick LinkSmash to save it here"}
+          : "Share a link from any app and pick Linkwell to save it here"}
       </Text>
     </View>
   );
@@ -355,7 +363,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>LinkSmash</Text>
+            <Text style={styles.headerTitle}>Linkwell</Text>
             <Text style={styles.headerCount}>
               {links.length} {links.length === 1 ? "link" : "links"}
             </Text>

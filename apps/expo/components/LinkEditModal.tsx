@@ -26,6 +26,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { LinkData } from "../types/link";
+import { analytics } from "../services/analytics";
 import { fetchLinkMetadata } from "../services/metadata";
 import { saveLink } from "../services/storage";
 import { Toast } from "./Toast";
@@ -238,6 +239,11 @@ export const LinkEditModal: React.FC<LinkEditModalProps> = ({
 
       // Save to storage
       await saveLink(updatedLinkData);
+      analytics.linkSaved({
+        reviewed: true,
+        autoTag: linkData.tag,
+        inFolder: folderId != null,
+      });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
         () => {}
       );
@@ -246,6 +252,7 @@ export const LinkEditModal: React.FC<LinkEditModalProps> = ({
       animateClose(onSave);
     } catch (error) {
       console.error("Error saving link:", error);
+      analytics.error("modal_save_failed");
       setToastMessage(
         error instanceof Error
           ? error.message

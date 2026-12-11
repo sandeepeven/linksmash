@@ -22,7 +22,7 @@ try {
 
 module.exports = {
   expo: {
-    name: "LinkSmash",
+    name: "Linkwell",
     slug: "LinkSmash",
     version: "1.1.3",
     orientation: "portrait",
@@ -32,6 +32,7 @@ module.exports = {
     // Deep-link scheme, required by expo-share-intent
     scheme: "linksmash",
     plugins: [
+      "@react-native-firebase/app",
       [
         "expo-share-intent",
         {
@@ -61,6 +62,7 @@ module.exports = {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: "com.x0089.LinkSmash",
+      googleServicesFile: "./google-services.json",
     },
     web: {
       favicon: "./assets/favicon.png",

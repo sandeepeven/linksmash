@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "909273266151",
+    "project_id": "linkwell-cc482",
+    "storage_bucket": "linkwell-cc482.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:909273266151:android:73046eee47d8eea8712f42",
+        "android_client_info": {
+          "package_name": "com.x0089.LinkSmash"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJh6THs2GFtTnrvdpzVrlyV74eaHBFlGo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
